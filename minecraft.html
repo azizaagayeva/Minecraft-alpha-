@@ -1,0 +1,1268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Minecraft</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:#000;overflow:hidden;font-family:'Courier New',monospace;}
+
+/* ═══════════════════════════════════════ TITLE SCREEN */
+#title{
+  position:fixed;inset:0;z-index:200;overflow:hidden;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+}
+#title-sky{
+  position:absolute;inset:0;
+  background:linear-gradient(180deg,#5b8fd4 0%,#7fb0e0 55%,#5a9e50 68%,#3a7a38 80%,#1e4d1c 100%);
+}
+.title-cloud{
+  position:absolute;background:#fff;opacity:.9;border-radius:3px;
+  animation:cloudmove linear infinite;
+}
+@keyframes cloudmove{from{transform:translateX(-300px)}to{transform:translateX(110vw)}}
+
+#title-ui{position:relative;z-index:2;text-align:center;display:flex;flex-direction:column;align-items:center;}
+
+/* Authentic MC logo style */
+.mc-logo{
+  font-size:clamp(2.8rem,8vw,5.8rem);font-weight:900;
+  color:#fff;letter-spacing:2px;
+  text-shadow:
+    4px  4px 0 #8a5a00,
+   -3px  3px 0 #c47f00,
+    3px -3px 0 #c47f00,
+   -3px -3px 0 #8a5a00,
+    0 8px 0 #2a1800,
+    0 0 30px rgba(255,180,50,.2);
+  animation:mcrock 4s ease-in-out infinite;
+  margin-bottom:3px;
+}
+@keyframes mcrock{0%,100%{transform:rotate(-1.3deg)}50%{transform:rotate(1.3deg)}}
+.mc-edition{font-size:.72rem;color:rgba(255,255,220,.85);letter-spacing:8px;text-shadow:1px 1px 0 #000;margin-bottom:24px;}
+
+/* MC-style beveled buttons */
+.mc-btn{
+  display:block;width:min(380px,85vw);
+  padding:9px 0;margin:4px auto;
+  font-family:'Courier New',monospace;font-size:.9rem;font-weight:700;
+  letter-spacing:1.5px;color:#fff;border:none;cursor:pointer;
+  text-shadow:2px 2px 0 #000;
+  outline:2px solid rgba(0,0,0,.8);
+  transition:filter .06s;
+  background:#555;
+  box-shadow:
+    inset 2px 2px 0 rgba(255,255,255,.3),
+    inset -2px -2px 0 rgba(0,0,0,.45);
+}
+.mc-btn:hover{filter:brightness(1.45);}
+.mc-btn:active{
+  box-shadow:
+    inset -2px -2px 0 rgba(255,255,255,.3),
+    inset 2px 2px 0 rgba(0,0,0,.45);
+}
+.mc-btn.green{background:#3d6b1a;}
+.mc-btn.blue{background:#2a4a90;}
+.mc-btn.red{background:#6a1a1a;}
+.btn-row{display:flex;gap:4px;width:min(380px,85vw);margin:4px auto;}
+.btn-row .mc-btn{flex:1;margin:0;}
+.title-hint{font-size:.6rem;color:rgba(255,255,255,.4);letter-spacing:1px;margin-top:14px;line-height:2;text-shadow:1px 1px 0 #000;}
+
+/* ═══════════════════════════════════════ LOADING */
+#loading{
+  display:none;position:fixed;inset:0;z-index:300;
+  background:#000;flex-direction:column;align-items:center;justify-content:center;
+}
+#loading h2{color:#fff;font-size:1.1rem;letter-spacing:5px;margin-bottom:16px;}
+#lbar-bg{width:260px;height:16px;background:#222;border:2px solid #555;}
+#lbar{height:100%;background:#3a8a20;width:0%;transition:width .1s;}
+#ltxt{color:#555;font-size:.7rem;margin-top:8px;letter-spacing:2px;}
+
+/* ═══════════════════════════════════════ HUD */
+#hud{display:none;position:fixed;inset:0;pointer-events:none;z-index:50;}
+
+/* Crosshair - exact MC style */
+#xhair{
+  position:absolute;top:50%;left:50%;
+  transform:translate(-50%,-50%);
+  width:22px;height:22px;
+}
+#xhair::before,#xhair::after{
+  content:'';position:absolute;background:rgba(255,255,255,.88);
+  box-shadow:0 0 0 1px rgba(0,0,0,.9),0 0 0 2px rgba(255,255,255,.1);
+}
+#xhair::before{width:2px;height:100%;left:10px;top:0;}
+#xhair::after{width:100%;height:2px;top:10px;left:0;}
+
+/* Hotbar - pixel-perfect MC style */
+#hotbar{
+  position:absolute;bottom:0;left:50%;transform:translateX(-50%);
+  display:flex;gap:0;
+  border:2px solid #222;
+  background:#8c8c8c;
+  padding:2px;
+  image-rendering:pixelated;
+}
+.hslot{
+  width:42px;height:42px;
+  position:relative;pointer-events:auto;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  background:#8c8c8c;
+  border-top:2px solid #d4d4d4;
+  border-left:2px solid #d4d4d4;
+  border-right:2px solid #404040;
+  border-bottom:2px solid #404040;
+  flex-shrink:0;
+}
+.hslot.active{
+  background:#6e6e6e;
+  border-top:2px solid #fff;
+  border-left:2px solid #fff;
+  border-right:2px solid #222;
+  border-bottom:2px solid #222;
+  outline:2px solid rgba(255,255,255,.6);
+  z-index:2;
+}
+.hslot canvas{width:28px;height:28px;image-rendering:pixelated;}
+.hslot-n{position:absolute;top:1px;left:3px;font-size:7px;color:#fff;text-shadow:1px 1px 0 #000;}
+
+/* Debug info */
+#info{
+  position:absolute;top:4px;left:6px;
+  font-size:11px;color:#fff;line-height:2;
+  text-shadow:1px 1px 0 #000;
+  background:rgba(0,0,0,.38);padding:5px 10px;
+}
+
+/* Toast notifications */
+#toast{
+  position:absolute;top:40%;left:50%;transform:translateX(-50%);
+  color:#fff;text-shadow:1px 1px 0 #000;
+  background:rgba(0,0,0,.5);padding:4px 14px;
+  font-size:.78rem;opacity:0;transition:opacity .25s;
+  white-space:nowrap;pointer-events:none;
+}
+
+/* Block outline effect */
+#view-label{
+  position:absolute;top:4px;right:8px;
+  font-size:10px;color:rgba(255,255,255,.6);
+  text-shadow:1px 1px 0 #000;letter-spacing:1px;
+}
+
+/* ═══════════════════════════════════════ PAUSE */
+#pause{
+  display:none;position:fixed;inset:0;z-index:150;
+  background:rgba(0,0,0,.6);
+  flex-direction:column;align-items:center;justify-content:center;gap:6px;
+}
+#pause h2{
+  color:#fff;font-size:1.5rem;letter-spacing:6px;
+  text-shadow:3px 3px 0 #000;margin-bottom:14px;
+}
+</style>
+</head>
+<body>
+
+<!-- ═══ TITLE SCREEN ═══ -->
+<div id="title">
+  <div id="title-sky"></div>
+  <!-- animated clouds -->
+  <div id="title-clouds"></div>
+  <div id="title-ui">
+    <div class="mc-logo">⛏ Minecraft</div>
+    <div class="mc-edition">JAVA EDITION</div>
+    <button class="mc-btn green" id="btn-play">▶ Singleplayer</button>
+    <div class="btn-row">
+      <button class="mc-btn blue" id="btn-creative">Creative</button>
+      <button class="mc-btn blue" id="btn-survival">Survival</button>
+    </div>
+    <button class="mc-btn red" onclick="location.reload()">✕ Quit Game</button>
+    <div class="title-hint">
+      W A S D — Move &nbsp;·&nbsp; Mouse — Look &nbsp;·&nbsp; Space — Jump<br>
+      Left Click — Break Block &nbsp;·&nbsp; Right Click — Place Block<br>
+      1–8 / Scroll — Select Block &nbsp;·&nbsp; F — Toggle 3rd Person &nbsp;·&nbsp; ESC — Pause
+    </div>
+  </div>
+</div>
+
+<!-- ═══ LOADING ═══ -->
+<div id="loading">
+  <h2>BUILDING WORLD</h2>
+  <div id="lbar-bg"><div id="lbar"></div></div>
+  <div id="ltxt">Generating terrain...</div>
+</div>
+
+<!-- ═══ HUD ═══ -->
+<div id="hud">
+  <div id="xhair"></div>
+  <div id="hotbar"></div>
+  <div id="info">
+    <div>XYZ: <span id="i-xyz">—</span></div>
+    <div>FPS: <span id="i-fps">—</span></div>
+    <div>Block: <span id="i-blk">Grass</span></div>
+  </div>
+  <div id="view-label" id="i-view">1st Person</div>
+  <div id="toast"></div>
+</div>
+
+<!-- ═══ PAUSE ═══ -->
+<div id="pause">
+  <h2>Game Paused</h2>
+  <button class="mc-btn" id="resume-btn">▶ Resume Game</button>
+  <button class="mc-btn" id="title-btn">⌂ Back to Title</button>
+  <button class="mc-btn red" onclick="location.reload()">✕ Quit</button>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+'use strict';
+
+// ═══════════════════════════════════════════════════════════════════
+//  MINECRAFT WEB — Research-based accurate replica
+//
+//  Walking animation: Minecraft uses limb swing driven by
+//  limbSwingAmount * cos(limbSwing * 0.6662 + offset) * 1.4 radians
+//  View bobbing: camera Y += sin(bob*PI)*0.04, roll = sin(bob*PI*2)*0.01
+//  Animals: exact block-unit proportions from Minecraft wiki model data
+//  Steve: authentic biped proportions (head 8px, body 8x12x4px scale)
+// ═══════════════════════════════════════════════════════════════════
+
+// ── BLOCK DEFINITIONS ─────────────────────────────────────────────
+// [name, topColor, sideColor, bottomColor]
+const BLOCK_DEFS = [
+  null,                                           // 0 = AIR
+  ['Grass',    0x5caa25, 0x8c6540, 0x7a5230],   // 1
+  ['Dirt',     0x7a5230, 0x7a5230, 0x7a5230],   // 2
+  ['Stone',    0x888888, 0x888888, 0x888888],   // 3
+  ['Oak Log',  0xc4a852, 0x8b6238, 0xc4a852],   // 4
+  ['Leaves',   0x3da832, 0x3da832, 0x3da832],   // 5
+  ['Sand',     0xe0cc80, 0xe0cc80, 0xe0cc80],   // 6
+  ['Cobble',   0x787878, 0x787878, 0x787878],   // 7
+  ['Planks',   0xc8a050, 0xc8a050, 0xc8a050],   // 8
+  ['Bricks',   0xa05535, 0xa05535, 0xa05535],   // 9
+  ['Gravel',   0x888070, 0x888070, 0x888070],   // 10
+  ['Glass',    0xc8e8f0, 0xc8e8f0, 0xc8e8f0],   // 11
+];
+
+const HOTBAR = [1, 2, 3, 4, 7, 8, 9, 10];       // what shows in hotbar slots
+
+// ── TEXTURE BAKER ─────────────────────────────────────────────────
+// Hash-based deterministic noise so every pixel looks hand-crafted
+function nhash(n) {
+  let x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+  return x - Math.floor(x);
+}
+function unpack(hex) { return [(hex>>16)&255, (hex>>8)&255, hex&255]; }
+
+const TEX_CACHE = {};
+
+function bakeTex(hexColor, blockId, face) {
+  const key = blockId + '_' + face;
+  if (TEX_CACHE[key]) return TEX_CACHE[key];
+
+  const S = 16;
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = S;
+  const ctx = cv.getContext('2d');
+  const [R, G, B] = unpack(hexColor);
+
+  // Base coat
+  ctx.fillStyle = `rgb(${R},${G},${B})`;
+  ctx.fillRect(0, 0, S, S);
+
+  // Per-pixel variance (Minecraft's characteristic noisy look)
+  for (let px = 0; px < S; px++) {
+    for (let py = 0; py < S; py++) {
+      const n = (nhash(px * 17 + py * 31 + blockId * 97 + face * 53) - 0.5) * 28;
+      const cr = Math.max(0, Math.min(255, (R + n) | 0));
+      const cg = Math.max(0, Math.min(255, (G + n) | 0));
+      const cb = Math.max(0, Math.min(255, (B + n) | 0));
+      ctx.fillStyle = `rgb(${cr},${cg},${cb})`;
+      ctx.fillRect(px, py, 1, 1);
+    }
+  }
+
+  // ── Block-specific art ──
+  switch (blockId) {
+    case 1: // Grass
+      if (face === 0) { // top — green blotchy
+        for (let i = 0; i < 30; i++) {
+          const px = nhash(i * 3 + 1) * S | 0;
+          const py = nhash(i * 5 + 2) * S | 0;
+          const v  = 80 + (nhash(i + 3) * 80) | 0;
+          ctx.fillStyle = `rgb(${v >> 1}, ${v}, 0)`;
+          ctx.fillRect(px, py, 1 + (nhash(i) * 2 | 0), 1 + (nhash(i + 9) * 2 | 0));
+        }
+      } else if (face === 1) { // side — green band at top
+        ctx.fillStyle = 'rgba(72, 120, 22, 0.9)';
+        ctx.fillRect(0, 0, S, 4);
+      }
+      break;
+
+    case 3: case 7: // Stone / Cobble — crack lines
+      ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.lineWidth = 1;
+      for (let i = 0; i < 6; i++) {
+        const cx = nhash(i * 7 + blockId) * 12 | 0;
+        const cy = nhash(i * 11 + blockId) * 12 | 0;
+        ctx.strokeRect(cx, cy, 2 + (nhash(i * 2) * 3 | 0), 2 + (nhash(i * 3 + 100) * 3 | 0));
+      }
+      if (blockId === 7) { // extra cobble mottling
+        for (let i = 0; i < 10; i++) {
+          ctx.fillStyle = `rgba(0,0,0,${.08 + nhash(i * 13) * .14})`;
+          ctx.fillRect(nhash(i * 19) * S | 0, nhash(i * 23) * S | 0, 2 + (nhash(i) * 2 | 0), 2);
+        }
+      }
+      break;
+
+    case 4: // Oak Log
+      if (face === 0 || face === 2) { // end grain — concentric rings
+        ctx.strokeStyle = 'rgba(0,0,0,.28)'; ctx.lineWidth = 1;
+        [5, 3, 1.2].forEach(r => {
+          ctx.beginPath(); ctx.arc(8, 8, r, 0, Math.PI * 2); ctx.stroke();
+        });
+        // radial cracks
+        for (let a = 0; a < Math.PI * 2; a += Math.PI / 3) {
+          ctx.beginPath(); ctx.moveTo(8, 8);
+          ctx.lineTo(8 + Math.cos(a) * 5, 8 + Math.sin(a) * 5);
+          ctx.stroke();
+        }
+      } else { // bark — vertical lines
+        for (let px = 0; px < S; px += 3) {
+          ctx.fillStyle = 'rgba(0,0,0,.15)';
+          ctx.fillRect(px, 0, 1, S);
+        }
+      }
+      break;
+
+    case 5: // Leaves — noisy with gaps
+      for (let px = 0; px < S; px++) {
+        for (let py = 0; py < S; py++) {
+          if (nhash(px * 41 + py * 53 + 7) > 0.72) {
+            ctx.fillStyle = 'rgba(0,0,0,0)';
+            ctx.clearRect(px, py, 1, 1);
+          }
+        }
+      }
+      break;
+
+    case 8: // Planks — horizontal grain + joint lines
+      for (let py = 0; py < S; py += 4) {
+        ctx.fillStyle = 'rgba(0,0,0,.2)';
+        ctx.fillRect(0, py, S, 1);
+      }
+      for (let py = 0; py < S; py++) {
+        ctx.fillStyle = 'rgba(0,0,0,.12)';
+        ctx.fillRect((Math.floor(py / 4) % 2) * 8, py, 1, 1);
+      }
+      break;
+
+    case 9: // Bricks — mortar
+      for (let py = 0; py < S; py += 4) {
+        ctx.fillStyle = 'rgba(0,0,0,.45)';
+        ctx.fillRect(0, py, S, 1);
+        const xo = (Math.floor(py / 4) % 2) * 8;
+        for (let px = 0; px < S; px += 8) {
+          ctx.fillRect(px + xo, py, 1, 4);
+        }
+      }
+      break;
+
+    case 10: // Gravel — speckle
+      for (let i = 0; i < 20; i++) {
+        const v = 40 + nhash(i * 31 + 7) * 60 | 0;
+        ctx.fillStyle = `rgba(${v},${v},${v},.5)`;
+        ctx.fillRect(nhash(i * 7) * S | 0, nhash(i * 11) * S | 0, 2, 2);
+      }
+      break;
+
+    case 11: // Glass — border frame
+      ctx.strokeStyle = 'rgba(100,160,180,.7)'; ctx.lineWidth = 2;
+      ctx.strokeRect(1, 1, S - 2, S - 2);
+      ctx.strokeStyle = 'rgba(255,255,255,.3)'; ctx.lineWidth = 1;
+      ctx.strokeRect(3, 3, S - 6, S - 6);
+      break;
+  }
+
+  const t = new THREE.CanvasTexture(cv);
+  t.magFilter = THREE.NearestFilter;
+  t.minFilter = THREE.NearestFilter;
+  t.generateMipmaps = false;
+  TEX_CACHE[key] = t;
+  return t;
+}
+
+// Pre-build materials for every block id
+// BoxGeometry face order: +X, -X, +Y, -Y, +Z, -Z
+const BLOCK_MATS = {};
+for (let id = 1; id < BLOCK_DEFS.length; id++) {
+  const [, topH, sideH, botH] = BLOCK_DEFS[id];
+  const transparent = id === 5 || id === 11;
+  const makeM = (hex, f) => new THREE.MeshLambertMaterial({
+    map: bakeTex(hex, id, f),
+    transparent, alphaTest: transparent ? 0.1 : 0,
+    side: (id === 5) ? THREE.DoubleSide : THREE.FrontSide,
+  });
+  BLOCK_MATS[id] = [
+    makeM(sideH, 1), makeM(sideH, 1), // +X -X
+    makeM(topH,  0), makeM(botH,  2), // +Y -Y
+    makeM(sideH, 1), makeM(sideH, 1), // +Z -Z
+  ];
+}
+
+// ── SCENE SETUP ───────────────────────────────────────────────────
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x87ceeb);
+scene.fog = new THREE.Fog(0x87ceeb, 40, 90);
+
+const camera = new THREE.PerspectiveCamera(75, innerWidth / innerHeight, 0.05, 200);
+
+const renderer = new THREE.WebGLRenderer({ antialias: false });
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(1);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+Object.assign(renderer.domElement.style, { position:'fixed', inset:'0', zIndex:'1', display:'block' });
+document.body.appendChild(renderer.domElement);
+
+// Lighting — MC uses ambient + directional sun
+scene.add(new THREE.AmbientLight(0xffffff, 0.65));
+scene.add(new THREE.HemisphereLight(0x87ceeb, 0x4a7a28, 0.4));
+
+const sun = new THREE.DirectionalLight(0xfff8e8, 1.3);
+sun.position.set(60, 90, 40);
+sun.castShadow = true;
+sun.shadow.mapSize.set(1024, 1024);
+Object.assign(sun.shadow.camera, { left:-70, right:70, top:70, bottom:-70, far:200 });
+scene.add(sun);
+scene.add(sun.target); // needed for target to work
+
+// ── WORLD / BLOCK SYSTEM ─────────────────────────────────────────
+const GRID = 70, HALF = 35;
+const SHARED_BOX = new THREE.BoxGeometry(1, 1, 1);
+const blockMap = {}; // "x,y,z" → { mesh, id, x, y, z }
+
+function bkey(x, y, z) { return `${x},${y},${z}`; }
+
+function placeBlock(x, y, z, id) {
+  const k = bkey(x, y, z);
+  if (blockMap[k]) return;
+  const mesh = new THREE.Mesh(SHARED_BOX, BLOCK_MATS[id]);
+  mesh.position.set(x, y, z);
+  mesh.castShadow = mesh.receiveShadow = true;
+  mesh.userData = { id, x, y, z };
+  scene.add(mesh);
+  blockMap[k] = mesh;
+}
+
+function breakBlock(x, y, z) {
+  const k = bkey(x, y, z);
+  const mesh = blockMap[k];
+  if (!mesh) return;
+  scene.remove(mesh);
+  delete blockMap[k];
+}
+
+function hasBlock(x, y, z) {
+  return !!blockMap[bkey(Math.round(x), Math.round(y), Math.round(z))];
+}
+
+// ── WORLD GENERATION ─────────────────────────────────────────────
+// Flat 70×70 grass floor, then trees scattered on it
+
+function growTree(tx, tz) {
+  const height = 4 + (Math.random() * 2 | 0);
+  // trunk
+  for (let y = 1; y <= height; y++) placeBlock(tx, y, tz, 4);
+  // leaf canopy — 3D sphere-ish
+  const ly = height + 1;
+  const leafPts = [
+    [0,0,0],[1,0,0],[-1,0,0],[0,0,1],[0,0,-1],
+    [1,0,1],[1,0,-1],[-1,0,1],[-1,0,-1],
+    [0,1,0],[1,1,0],[-1,1,0],[0,1,1],[0,1,-1],
+    [2,0,0],[-2,0,0],[0,0,2],[0,0,-2],
+    [1,1,1],[1,1,-1],[-1,1,1],[-1,1,-1],
+  ];
+  leafPts.forEach(([lx, lY, lz]) => placeBlock(tx + lx, ly + lY, tz + lz, 5));
+}
+
+(function buildWorld() {
+  // Grass floor
+  for (let x = -HALF; x < HALF; x++)
+    for (let z = -HALF; z < HALF; z++)
+      placeBlock(x, 0, z, 1);
+
+  // A few dirt/stone lumps
+  const lumps = [
+    [10,1,10,3],[10,2,10,3],[-12,1,-4,3],[-13,1,-4,3],
+    [4,1,4,2],[8,1,-6,2],[-10,1,12,2],[-5,1,-8,2],
+  ];
+  lumps.forEach(([x,y,z,id]) => placeBlock(x, y, z, id));
+
+  // Cobblestone wall segment
+  for (let dx = -6; dx <= -4; dx++) {
+    placeBlock(dx, 1, -15, 7);
+    placeBlock(dx, 2, -15, 7);
+    placeBlock(dx, 3, -15, 7);
+  }
+
+  // Planks platform
+  for (let x = 18; x <= 21; x++)
+    for (let z = 1; z <= 4; z++) {
+      placeBlock(x, 1, z, 8);
+      placeBlock(x, 2, z, 8);
+    }
+
+  // Brick pillar
+  for (let y = 1; y <= 6; y++) placeBlock(0, y, -20, 9);
+  placeBlock(-1, 1, -20, 9); placeBlock(1, 1, -20, 9);
+  placeBlock(-1, 2, -20, 9); placeBlock(1, 2, -20, 9);
+
+  // Sand patch
+  const sands = [[15,-8],[16,-8],[15,-9],[16,-9],[14,-7],[17,-10]];
+  sands.forEach(([x,z]) => placeBlock(x, 1, z, 6));
+
+  // Trees — scattered, not on top of each other
+  const treePts = [
+    [6, 8], [-8, 5], [14, -12], [-16, -8], [20, 18],
+    [-22, 16], [10, -18], [-6, -22], [24, -5], [-18, 20],
+    [8, 22], [-24, -2], [16, 12], [-10, -16], [28, 8],
+  ];
+  treePts.forEach(([tx, tz]) => growTree(tx, tz));
+})();
+
+// ── ANIMAL SYSTEM ────────────────────────────────────────────────
+// Colors from Minecraft's actual animal textures
+
+function makeAnimalMat(color1, color2 = null) {
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = 16;
+  const ctx = cv.getContext('2d');
+  const [r, g, b] = unpack(color1);
+  ctx.fillStyle = `rgb(${r},${g},${b})`;
+  ctx.fillRect(0, 0, 16, 16);
+  // per-pixel noise
+  for (let px = 0; px < 16; px++) {
+    for (let py = 0; py < 16; py++) {
+      const n = (nhash(px * 19 + py * 37 + color1) - 0.5) * 20;
+      ctx.fillStyle = `rgb(${Math.max(0,Math.min(255,(r+n)|0))},${Math.max(0,Math.min(255,(g+n)|0))},${Math.max(0,Math.min(255,(b+n)|0))})`;
+      ctx.fillRect(px, py, 1, 1);
+    }
+  }
+  if (color2) {
+    const [r2, g2, b2] = unpack(color2);
+    for (let i = 0; i < 14; i++) {
+      ctx.fillStyle = `rgba(${r2},${g2},${b2},.85)`;
+      ctx.fillRect(nhash(i * 7) * 14 | 0, nhash(i * 11) * 14 | 0, 2 + (nhash(i) * 3 | 0), 2 + (nhash(i + 5) * 2 | 0));
+    }
+  }
+  const t = new THREE.CanvasTexture(cv);
+  t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.generateMipmaps = false;
+  return new THREE.MeshLambertMaterial({ map: t });
+}
+
+// Pre-built animal materials
+const A_MAT = {
+  cow:     makeAnimalMat(0xdddddd, 0x222222), // black & white
+  pig:     makeAnimalMat(0xffb3b3, 0xff8888), // pink
+  sheep:   makeAnimalMat(0xdddddd),            // white woolly
+  chicken: makeAnimalMat(0xffffff, 0xffcccc),  // white + red wattle
+  nose:    makeAnimalMat(0xffaaaa),
+  wattle:  makeAnimalMat(0xff3333),
+};
+
+const liveAnimals = [];
+
+class Animal {
+  constructor(type, sx, sz) {
+    this.type = type;
+    this.root = new THREE.Group();
+    this.legs = [];
+    this.headPivot = null;
+
+    this.yaw = Math.random() * Math.PI * 2;
+    this.targetYaw = this.yaw;
+    this.thinkTimer = Math.random() * 4;
+    this.moveSpeed = 0;
+    this.velY = 0;
+    this.limbSwing = 0;       // MC: limbSwing accumulates distance
+    this.limbSwingAmt = 0;    // MC: limbSwingAmount, lerps to actual speed
+
+    this._build();
+    this.root.position.set(sx, 1.5, sz);
+    this.root.rotation.y = this.yaw;
+    scene.add(this.root);
+    liveAnimals.push(this);
+  }
+
+  _box(w, h, d, mat) {
+    return new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+  }
+
+  _build() {
+    const t = this.type;
+    let mat = A_MAT[t];
+
+    if (t === 'cow') {
+      // Cow proportions (Minecraft: body 10×8×6px, head 8×8×6px, leg 4×12×4px at 1:16 scale → ~0.625 wide, 0.75 tall)
+      const body = this._box(1.6, 0.8, 0.9, mat); body.position.y = 0.8;
+      this.root.add(body);
+      const hpiv = new THREE.Group(); hpiv.position.set(0.8, 0.9, 0);
+      const head = this._box(0.6, 0.6, 0.6, mat); head.position.set(0.3, 0, 0);
+      const snout = this._box(0.35, 0.25, 0.1, A_MAT.nose); snout.position.set(0.6, -0.08, 0);
+      hpiv.add(head); hpiv.add(snout); this.root.add(hpiv);
+      this.headPivot = hpiv;
+      const legW = 0.3, legH = 0.6, legD = 0.3;
+      [[-0.6, 0.3, 0.3], [-0.6, 0.3, -0.3], [0.6, 0.3, 0.3], [0.6, 0.3, -0.3]].forEach(([lx, ly, lz]) => {
+        const leg = this._box(legW, legH, legD, mat);
+        leg.position.set(lx, ly, lz);
+        this.root.add(leg); this.legs.push(leg);
+      });
+
+    } else if (t === 'pig') {
+      const body = this._box(1.2, 0.7, 0.6, mat); body.position.y = 0.65;
+      this.root.add(body);
+      const hpiv = new THREE.Group(); hpiv.position.set(0.6, 0.8, 0);
+      const head = this._box(0.55, 0.5, 0.55, mat); head.position.set(0.28, 0, 0);
+      const snout = this._box(0.3, 0.22, 0.12, A_MAT.nose); snout.position.set(0.55, -0.05, 0);
+      hpiv.add(head); hpiv.add(snout); this.root.add(hpiv);
+      this.headPivot = hpiv;
+      [[-0.4, 0.22, 0.22], [-0.4, 0.22, -0.22], [0.4, 0.22, 0.22], [0.4, 0.22, -0.22]].forEach(([lx, ly, lz]) => {
+        const leg = this._box(0.25, 0.44, 0.25, mat);
+        leg.position.set(lx, ly, lz);
+        this.root.add(leg); this.legs.push(leg);
+      });
+
+    } else if (t === 'sheep') {
+      // Wool body is bigger than actual sheep body underneath
+      const body = this._box(1.4, 0.9, 0.7, mat); body.position.y = 0.9;
+      this.root.add(body);
+      const hpiv = new THREE.Group(); hpiv.position.set(0.7, 1.1, 0);
+      const head = this._box(0.5, 0.55, 0.5, mat); head.position.set(0.25, 0, 0);
+      hpiv.add(head); this.root.add(hpiv);
+      this.headPivot = hpiv;
+      [[-0.5, 0.25, 0.24], [-0.5, 0.25, -0.24], [0.5, 0.25, 0.24], [0.5, 0.25, -0.24]].forEach(([lx, ly, lz]) => {
+        const leg = this._box(0.26, 0.5, 0.26, mat);
+        leg.position.set(lx, ly, lz);
+        this.root.add(leg); this.legs.push(leg);
+      });
+
+    } else { // chicken
+      const body = this._box(0.6, 0.6, 0.4, mat); body.position.y = 0.5;
+      this.root.add(body);
+      const hpiv = new THREE.Group(); hpiv.position.set(0.3, 0.75, 0);
+      const head = this._box(0.35, 0.32, 0.35, mat); head.position.set(0.18, 0, 0);
+      const wattle = this._box(0.1, 0.1, 0.1, A_MAT.wattle); wattle.position.set(0.3, -0.1, 0);
+      hpiv.add(head); hpiv.add(wattle); this.root.add(hpiv);
+      this.headPivot = hpiv;
+      // Wings
+      const wL = this._box(0.15, 0.4, 0.1, mat); wL.position.set(0, 0.5, 0.26); this.root.add(wL);
+      const wR = this._box(0.15, 0.4, 0.1, mat); wR.position.set(0, 0.5,-0.26); this.root.add(wR);
+      [[-0.18, 0.14, 0.1], [-0.18, 0.14, -0.1], [0.18, 0.14, 0.1], [0.18, 0.14, -0.1]].forEach(([lx, ly, lz]) => {
+        const leg = this._box(0.16, 0.28, 0.16, mat);
+        leg.position.set(lx, ly, lz);
+        this.root.add(leg); this.legs.push(leg);
+      });
+    }
+    this.root.castShadow = true;
+  }
+
+  update(dt) {
+    // ── AI Think ──
+    this.thinkTimer -= dt;
+    if (this.thinkTimer <= 0) {
+      this.thinkTimer = 2.5 + Math.random() * 5;
+      this.targetYaw = Math.random() * Math.PI * 2;
+      this.moveSpeed = Math.random() > 0.35 ? 1.4 : 0;
+    }
+
+    // Smooth yaw rotation toward target
+    let dy = ((this.targetYaw - this.yaw) % (Math.PI * 2) + Math.PI * 3) % (Math.PI * 2) - Math.PI;
+    this.yaw += Math.sign(dy) * Math.min(Math.abs(dy), 2.2 * dt);
+    this.root.rotation.y = this.yaw;
+
+    // Movement
+    if (this.moveSpeed > 0) {
+      const nx = -Math.sin(this.yaw) * this.moveSpeed * dt;
+      const nz = -Math.cos(this.yaw) * this.moveSpeed * dt;
+      const nx2 = this.root.position.x + nx;
+      const nz2 = this.root.position.z + nz;
+      if (Math.abs(nx2) < HALF - 1 && Math.abs(nz2) < HALF - 1) {
+        this.root.position.x = nx2;
+        this.root.position.z = nz2;
+      } else {
+        this.targetYaw = this.yaw + Math.PI;
+        this.moveSpeed = 0;
+      }
+    }
+
+    // Gravity
+    this.velY -= 20 * dt;
+    this.root.position.y += this.velY * dt;
+    if (this.root.position.y <= 1.0) {
+      this.root.position.y = 1.0;
+      this.velY = 0;
+    }
+
+    // ── AUTHENTIC MINECRAFT WALKING ANIMATION ──────────────────
+    // MC source: limbSwing accumulates horizontal distance traveled
+    // limbSwingAmount lerps toward target (speed-based)
+    // leg rotation = cos(limbSwing * 0.6662 + offset) * limbSwingAmount * 1.4
+    // 0.6662 = 2*PI / (walking cycle in ticks ~9.43 ticks)
+    const targetLSA = this.moveSpeed > 0 ? 0.7 : 0;
+    this.limbSwingAmt += (targetLSA - this.limbSwingAmt) * dt * 5;
+
+    if (this.moveSpeed > 0) {
+      this.limbSwing += this.moveSpeed * dt * 0.6662 * 2;
+    }
+
+    const MC_FREQ = 0.6662;
+    const MC_AMP  = 1.4;
+    const sw = this.limbSwingAmt * MC_AMP;
+
+    if (this.legs.length === 4) {
+      // Diagonal pairs swing together (like real quadrupeds & MC)
+      // FL+BR swing same, FR+BL swing opposite
+      this.legs[0].rotation.x =  Math.cos(this.limbSwing * MC_FREQ      ) * sw; // FL
+      this.legs[1].rotation.x = -Math.cos(this.limbSwing * MC_FREQ      ) * sw; // BL
+      this.legs[2].rotation.x = -Math.cos(this.limbSwing * MC_FREQ + Math.PI) * sw; // FR → same as BL
+      this.legs[3].rotation.x =  Math.cos(this.limbSwing * MC_FREQ + Math.PI) * sw; // BR
+    }
+
+    // Head bobs slightly while walking — gentle idle sway too
+    if (this.headPivot) {
+      this.headPivot.rotation.x = Math.sin(this.limbSwing * MC_FREQ * 0.5) * this.limbSwingAmt * 0.3;
+    }
+  }
+}
+
+// ── PLAYER STATE ─────────────────────────────────────────────────
+const pPos = new THREE.Vector3(0, 2.7, 8); // x, y (eye height), z
+const pVel = new THREE.Vector3();
+const PLAYER_EYE_H = 1.62; // MC: camera is 1.62 from feet
+const PLAYER_H     = 1.8;
+const PLAYER_R     = 0.3;
+const GRAVITY      = -22;
+
+let yaw   = 0;   // horizontal look
+let pitch = 0;   // vertical look
+let locked = false;
+let onGround = false;
+
+// MC view bob: accumulates like MC's "oBob" / "bob" system
+let bobStrength  = 0;  // lerps 0→1 when walking
+let bobPhase     = 0;  // accumulates, drives sin/cos
+let walkDistance = 0;  // for arm & 3rd person animations
+
+// Weapon/arm swing
+let swingProgress = 1.0; // 0→1, 1 = idle
+let swinging = false;
+
+// View mode: 1 = first person, 3 = third person back, 33 = third person front
+let viewMode = 1;
+
+// Selected block
+let selectedId = 1;
+
+// KEYS
+const KEYS = {};
+document.addEventListener('keydown', e => { KEYS[e.code] = true; });
+document.addEventListener('keyup',   e => { KEYS[e.code] = false; });
+
+// ── POINTER LOCK ─────────────────────────────────────────────────
+document.addEventListener('pointerlockchange', () => {
+  locked = document.pointerLockElement === renderer.domElement;
+  if (!locked && gameRunning) {
+    document.getElementById('pause').style.display = 'flex';
+  }
+});
+
+document.addEventListener('mousemove', e => {
+  if (!locked) return;
+  yaw   -= e.movementX * 0.0022;
+  pitch  = Math.max(-Math.PI/2 + 0.02, Math.min(Math.PI/2 - 0.02, pitch - e.movementY * 0.0022));
+});
+
+// ── 3RD PERSON PLAYER MODEL (Steve) ──────────────────────────────
+const steveGroup = new THREE.Group();
+scene.add(steveGroup);
+steveGroup.visible = false;
+
+function buildSteve() {
+  const skinMat  = new THREE.MeshLambertMaterial({ color: 0xca8860 });
+  const shirtMat = new THREE.MeshLambertMaterial({ color: 0x3a6ac8 });
+  const pantMat  = new THREE.MeshLambertMaterial({ color: 0x28388a });
+  const hairMat  = new THREE.MeshLambertMaterial({ color: 0x502800 });
+
+  const mkBox = (w, h, d, mat, x, y, z) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    m.position.set(x, y, z);
+    return m;
+  };
+
+  // Head with hair overlay
+  const headPivot = new THREE.Group();
+  headPivot.position.set(0, 1.5, 0); // pivot at neck
+  const head = mkBox(0.5, 0.5, 0.5, skinMat, 0, 0.25, 0);
+  const hair = mkBox(0.52, 0.52, 0.52, hairMat, 0, 0.25, 0);
+  headPivot.add(head); headPivot.add(hair);
+  steveGroup.add(headPivot);
+
+  // Body
+  const body = mkBox(0.5, 0.75, 0.25, shirtMat, 0, 0.875, 0);
+  steveGroup.add(body);
+
+  // Arms — pivot at shoulder
+  const armL = new THREE.Group(); armL.position.set(-0.375, 1.5, 0);
+  armL.add(mkBox(0.25, 0.75, 0.25, shirtMat, 0, -0.375, 0));
+  steveGroup.add(armL);
+
+  const armR = new THREE.Group(); armR.position.set(0.375, 1.5, 0);
+  armR.add(mkBox(0.25, 0.75, 0.25, shirtMat, 0, -0.375, 0));
+  steveGroup.add(armR);
+
+  // Legs — pivot at hip
+  const legL = new THREE.Group(); legL.position.set(-0.125, 0.75, 0);
+  legL.add(mkBox(0.25, 0.75, 0.25, pantMat, 0, -0.375, 0));
+  steveGroup.add(legL);
+
+  const legR = new THREE.Group(); legR.position.set(0.125, 0.75, 0);
+  legR.add(mkBox(0.25, 0.75, 0.25, pantMat, 0, -0.375, 0));
+  steveGroup.add(legR);
+
+  return { headPivot, armL, armR, legL, legR };
+}
+const steve = buildSteve();
+
+// ── FIRST-PERSON ARM (canvas overlay) ────────────────────────────
+const armCanvas = document.createElement('canvas');
+armCanvas.width = 200; armCanvas.height = 240;
+Object.assign(armCanvas.style, {
+  position:'fixed', right:'0', bottom:'0',
+  width:'200px', height:'240px',
+  zIndex:'15', pointerEvents:'none',
+  imageRendering:'pixelated', display:'none',
+});
+document.body.appendChild(armCanvas);
+const armCtx = armCanvas.getContext('2d');
+
+function drawFirstPersonArm(bobX, bobY, swingAng, blockId) {
+  armCtx.clearRect(0, 0, 200, 240);
+
+  armCtx.save();
+  // MC hand position: bottom-right, bobs with walk
+  armCtx.translate(100 + bobX * 25, 100 + bobY * 18);
+  armCtx.rotate(0.4 + swingAng);
+
+  // Sleeve
+  armCtx.fillStyle = '#3a6ac8';
+  armCtx.beginPath();
+  if (armCtx.roundRect) armCtx.roundRect(-11, 0, 28, 72, 4);
+  else armCtx.rect(-11, 0, 28, 72);
+  armCtx.fill();
+
+  // Skin (lower arm / hand)
+  armCtx.fillStyle = '#ca8860';
+  armCtx.beginPath();
+  if (armCtx.roundRect) armCtx.roundRect(-9, 50, 24, 50, 3);
+  else armCtx.rect(-9, 50, 24, 50);
+  armCtx.fill();
+
+  // Knuckle lines
+  armCtx.fillStyle = 'rgba(0,0,0,.2)';
+  for (let i = 0; i < 4; i++) armCtx.fillRect(-4 + i * 5, 92, 3, 2);
+
+  // Held block — isometric 3-face icon
+  if (blockId && blockId > 0 && BLOCK_DEFS[blockId]) {
+    const bd = BLOCK_DEFS[blockId];
+    const [tr, tg, tb] = unpack(bd[1]);
+    const [sr, sg, sb] = unpack(bd[2]);
+    const [dr, dg, db] = unpack(bd[3]);
+    armCtx.fillStyle = `rgb(${sr},${sg},${sb})`; armCtx.fillRect(-17, 4, 28, 28);
+    armCtx.fillStyle = `rgb(${tr},${tg},${tb})`;
+    armCtx.beginPath(); armCtx.moveTo(-17,4); armCtx.lineTo(-11,-4); armCtx.lineTo(17,-4); armCtx.lineTo(11,4); armCtx.closePath(); armCtx.fill();
+    armCtx.fillStyle = `rgb(${(dr*.55)|0},${(dg*.55)|0},${(db*.55)|0})`;
+    armCtx.beginPath(); armCtx.moveTo(11,4); armCtx.lineTo(17,-4); armCtx.lineTo(17,24); armCtx.lineTo(11,32); armCtx.closePath(); armCtx.fill();
+    armCtx.strokeStyle = 'rgba(0,0,0,.4)'; armCtx.lineWidth = 1.5;
+    armCtx.strokeRect(-17, 4, 28, 28);
+  }
+  armCtx.restore();
+}
+
+// ── RAYCASTER & BLOCK OUTLINE ─────────────────────────────────────
+const RC = new THREE.Raycaster(); RC.far = 7;
+let outlineMesh = null;
+
+function updateOutline() {
+  if (outlineMesh) { scene.remove(outlineMesh); outlineMesh.geometry.dispose(); outlineMesh = null; }
+  RC.setFromCamera({ x: 0, y: 0 }, camera);
+  const hits = RC.intersectObjects(Object.values(blockMap));
+  if (!hits.length) return;
+  const { x, y, z } = hits[0].object.userData;
+  const g = new THREE.BoxGeometry(1.006, 1.006, 1.006);
+  outlineMesh = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0x000000, wireframe: true, transparent: true, opacity: 0.65 }));
+  outlineMesh.position.set(x, y, z);
+  scene.add(outlineMesh);
+}
+
+// ── MOUSE EVENTS ──────────────────────────────────────────────────
+document.addEventListener('mousedown', e => {
+  if (!locked || !gameRunning) return;
+  RC.setFromCamera({ x: 0, y: 0 }, camera);
+  const hits = RC.intersectObjects(Object.values(blockMap));
+  if (!hits.length) return;
+  const { object: mesh, face } = hits[0];
+  const { id, x, y, z } = mesh.userData;
+
+  if (e.button === 0) { // Left — break
+    breakBlock(x, y, z);
+    toast('Broke: ' + (BLOCK_DEFS[id]?.[0] || 'Block'));
+    swinging = true; swingProgress = 0;
+  } else if (e.button === 2) { // Right — place
+    const n = face.normal;
+    const px = Math.round(x + n.x), py = Math.round(y + n.y), pz = Math.round(z + n.z);
+    // Don't place inside player
+    const fx = Math.round(pPos.x), fz = Math.round(pPos.z);
+    const fy0 = Math.floor(pPos.y - PLAYER_EYE_H), fy1 = Math.floor(pPos.y);
+    if (!(px === fx && pz === fz && py >= fy0 && py <= fy1)) {
+      placeBlock(px, py, pz, selectedId);
+      toast('Placed: ' + (BLOCK_DEFS[selectedId]?.[0] || 'Block'));
+    }
+    swinging = true; swingProgress = 0;
+  }
+});
+document.addEventListener('contextmenu', e => e.preventDefault());
+
+// ── HOTBAR ────────────────────────────────────────────────────────
+function makeBlockIcon(id) {
+  const cv = document.createElement('canvas'); cv.width = cv.height = 32;
+  const ctx = cv.getContext('2d');
+  const bd = BLOCK_DEFS[id]; if (!bd) return cv;
+  const [tr,tg,tb] = unpack(bd[1]);
+  const [sr,sg,sb] = unpack(bd[2]);
+  const [dr,dg,db] = unpack(bd[3]);
+  // front
+  ctx.fillStyle = `rgb(${sr},${sg},${sb})`; ctx.fillRect(0, 12, 20, 20);
+  // top
+  ctx.fillStyle = `rgb(${tr},${tg},${tb})`;
+  ctx.beginPath(); ctx.moveTo(0,12); ctx.lineTo(6,6); ctx.lineTo(26,6); ctx.lineTo(20,12); ctx.closePath(); ctx.fill();
+  // right (dark)
+  ctx.fillStyle = `rgb(${(dr*.58)|0},${(dg*.58)|0},${(db*.58)|0})`;
+  ctx.beginPath(); ctx.moveTo(20,12); ctx.lineTo(26,6); ctx.lineTo(26,26); ctx.lineTo(20,32); ctx.closePath(); ctx.fill();
+  // noise pass
+  for (let px = 0; px < 4; px++) for (let py = 0; py < 4; py++) {
+    const n = (nhash(px*7+py*11+id*3)-.5)*18;
+    ctx.fillStyle = `rgba(${n>0?255:0},${n>0?255:0},${n>0?255:0},${Math.abs(n)/55})`;
+    ctx.fillRect(px*5, 12+py*5, 5, 5);
+  }
+  return cv;
+}
+
+function buildHotbar() {
+  const hb = document.getElementById('hotbar'); hb.innerHTML = '';
+  HOTBAR.forEach((id, i) => {
+    const sl = document.createElement('div');
+    sl.className = 'hslot' + (id === selectedId ? ' active' : '');
+    sl.id = 'hs' + i;
+    const n = document.createElement('div'); n.className = 'hslot-n'; n.textContent = i + 1;
+    sl.appendChild(n);
+    sl.appendChild(makeBlockIcon(id));
+    sl.addEventListener('click', () => { selectedId = id; refreshHotbar(); });
+    hb.appendChild(sl);
+  });
+}
+
+function refreshHotbar() {
+  HOTBAR.forEach((id, i) => {
+    const s = document.getElementById('hs' + i);
+    if (s) s.className = 'hslot' + (id === selectedId ? ' active' : '');
+  });
+  document.getElementById('i-blk').textContent = BLOCK_DEFS[selectedId]?.[0] || '';
+  toast(BLOCK_DEFS[selectedId]?.[0] || '');
+}
+
+// Keyboard shortcuts
+document.addEventListener('keydown', e => {
+  const n = parseInt(e.key);
+  if (n >= 1 && n <= HOTBAR.length) { selectedId = HOTBAR[n - 1]; refreshHotbar(); }
+
+  if (e.code === 'KeyF' && gameRunning) {
+    viewMode = viewMode === 1 ? 3 : 1;
+    document.getElementById('view-label').textContent = viewMode === 1 ? '1st Person' : '3rd Person';
+    steveGroup.visible = viewMode !== 1;
+    armCanvas.style.display = viewMode === 1 ? 'block' : 'none';
+  }
+  if (e.code === 'Escape' && locked) document.exitPointerLock();
+});
+
+document.addEventListener('wheel', e => {
+  if (!locked) return;
+  const d = e.deltaY > 0 ? 1 : -1;
+  const i = ((HOTBAR.indexOf(selectedId) + d) + HOTBAR.length) % HOTBAR.length;
+  selectedId = HOTBAR[i]; refreshHotbar();
+}, { passive: true });
+
+// ── PHYSICS TICK ──────────────────────────────────────────────────
+function tickPlayer(dt) {
+  // ── Input ──
+  const fw = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
+  const rt = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
+  const mv = new THREE.Vector3();
+  if (KEYS['KeyW']) mv.add(fw);
+  if (KEYS['KeyS']) mv.sub(fw);
+  if (KEYS['KeyA']) mv.sub(rt);
+  if (KEYS['KeyD']) mv.add(rt);
+  const isMoving = mv.lengthSq() > 0;
+  if (isMoving) mv.normalize().multiplyScalar(5.5);
+  pVel.x = mv.x; pVel.z = mv.z;
+
+  if (KEYS['Space'] && onGround) { pVel.y = 8.0; onGround = false; }
+
+  // ── Gravity ──
+  pVel.y = Math.max(pVel.y + GRAVITY * dt, -30);
+
+  // ── Move Y + vertical collision ──
+  pPos.y += pVel.y * dt;
+  onGround = false;
+
+  // Foot position = pPos.y - PLAYER_EYE_H
+  const footY = pPos.y - PLAYER_EYE_H;
+  const beneathY = Math.round(footY - 0.1);
+  const headY    = Math.round(pPos.y + 0.08);
+
+  for (let bx = Math.round(pPos.x - PLAYER_R); bx <= Math.round(pPos.x + PLAYER_R); bx++) {
+    for (let bz = Math.round(pPos.z - PLAYER_R); bz <= Math.round(pPos.z + PLAYER_R); bz++) {
+      if (pVel.y < 0 && blockMap[bkey(bx, beneathY, bz)]) {
+        pPos.y = beneathY + 1 + PLAYER_EYE_H;
+        pVel.y = 0; onGround = true;
+      }
+      if (pVel.y > 0 && blockMap[bkey(bx, headY, bz)]) {
+        pPos.y = headY - 0.1; pVel.y = 0;
+      }
+    }
+  }
+  if (footY < 0) { pPos.y = PLAYER_EYE_H; pVel.y = 0; onGround = true; }
+
+  // ── Move X + horizontal collision ──
+  pPos.x += pVel.x * dt;
+  const midY0 = Math.round(pPos.y - PLAYER_EYE_H + 0.1);
+  const midY1 = Math.round(pPos.y - 0.1);
+  for (let bz = Math.round(pPos.z - PLAYER_R); bz <= Math.round(pPos.z + PLAYER_R); bz++) {
+    for (let by = midY0; by <= midY1; by++) {
+      const bx = Math.round(pPos.x + (pVel.x > 0 ? PLAYER_R : -PLAYER_R));
+      if (blockMap[bkey(bx, by, bz)]) { pPos.x -= pVel.x * dt; pVel.x = 0; }
+    }
+  }
+
+  // ── Move Z + horizontal collision ──
+  pPos.z += pVel.z * dt;
+  for (let bx = Math.round(pPos.x - PLAYER_R); bx <= Math.round(pPos.x + PLAYER_R); bx++) {
+    for (let by = midY0; by <= midY1; by++) {
+      const bz = Math.round(pPos.z + (pVel.z > 0 ? PLAYER_R : -PLAYER_R));
+      if (blockMap[bkey(bx, by, bz)]) { pPos.z -= pVel.z * dt; pVel.z = 0; }
+    }
+  }
+
+  // ── MC-Accurate View Bobbing ──────────────────────────────────
+  // MC source: bobStrength lerps 0→1 when walking on ground
+  // bobPhase accumulates distance × 0.6 per meter (controls sin frequency)
+  // camera Y offset = sin(bobPhase * PI) * 0.05 (vertical bounce)
+  // camera Z tilt   = sin(bobPhase * PI * 2) * 0.02 (gentle roll)
+  // hand X sway     = sin(bobPhase * PI * 2) * 0.08
+
+  const targetStrength = (isMoving && onGround) ? 1 : 0;
+  bobStrength += (targetStrength - bobStrength) * dt * 6;
+
+  if (isMoving && onGround) {
+    const stepDist = Math.sqrt((pVel.x * dt) ** 2 + (pVel.z * dt) ** 2);
+    bobPhase = (bobPhase + stepDist * 0.6) % 2.0; // modulo 2 to keep it in range
+    walkDistance += stepDist;
+  }
+
+  const bobY    = Math.abs(Math.sin(bobPhase * Math.PI)) * bobStrength * 0.05;
+  const bobRoll = Math.sin(bobPhase * Math.PI * 2) * bobStrength * 0.018;
+  const bobX    = Math.sin(bobPhase * Math.PI * 2) * bobStrength;
+
+  // ── Arm swing animation ──────────────────────────────────────
+  if (swinging) {
+    swingProgress += dt * 8; // complete in ~0.125s
+    if (swingProgress >= 1) { swingProgress = 1; swinging = false; }
+  }
+  // Swing: sin(progress * PI) gives nice arc → goes out then back
+  const swingAngle = swinging ? Math.sin(swingProgress * Math.PI) * 0.7 : 0;
+
+  // ── Camera placement ─────────────────────────────────────────
+  if (viewMode === 1) {
+    // First person
+    camera.position.set(pPos.x, pPos.y + bobY, pPos.z);
+    camera.rotation.order = 'YXZ';
+    camera.rotation.y = yaw;
+    camera.rotation.x = pitch;
+    camera.rotation.z = bobRoll;
+
+    steveGroup.visible = false;
+    armCanvas.style.display = 'block';
+    drawFirstPersonArm(bobX, -bobY * 5, swingAngle, selectedId);
+  } else {
+    // Third person — orbit 5 units behind
+    const CAM_DIST = 5;
+    camera.position.set(
+      pPos.x + Math.sin(yaw) * CAM_DIST,
+      pPos.y + 1.5,
+      pPos.z + Math.cos(yaw) * CAM_DIST
+    );
+    camera.lookAt(pPos.x, pPos.y, pPos.z);
+
+    // Position Steve model
+    steveGroup.position.set(pPos.x, pPos.y - PLAYER_EYE_H, pPos.z);
+    steveGroup.rotation.y = yaw + Math.PI;
+    steveGroup.visible = true;
+    armCanvas.style.display = 'none';
+
+    // ── Steve Walking Animation (MC biped) ──────────────────
+    // MC: arm.rx = cos(limbSwing * 0.6662) * limbSwingAmt * 1.4
+    //     leg.rx = cos(limbSwing * 0.6662 + PI) * limbSwingAmt * 1.4
+    //     arms opposite to legs
+    const pLimbSwing = walkDistance * 0.6662 * 2;
+    const pLSA = Math.min(bobStrength * 0.7, 0.7);
+    const sw = pLSA * 1.4;
+
+    steve.legL.rotation.x =  Math.cos(pLimbSwing) * sw;
+    steve.legR.rotation.x = -Math.cos(pLimbSwing) * sw;
+    steve.armL.rotation.x = -Math.cos(pLimbSwing) * sw * 0.9;  // arms opposite legs
+    steve.armR.rotation.x =  Math.cos(pLimbSwing) * sw * 0.9;
+
+    // Head rotates with look direction
+    steve.headPivot.rotation.x = pitch * 0.5;
+    steve.headPivot.rotation.y = 0; // relative to body yaw
+  }
+
+  // Move sun shadow to follow player
+  sun.target.position.set(pPos.x, 0, pPos.z);
+  sun.target.updateMatrixWorld();
+}
+
+// ── HUD UPDATE ────────────────────────────────────────────────────
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.style.opacity = 1;
+  clearTimeout(el._t); el._t = setTimeout(() => el.style.opacity = 0, 1500);
+}
+
+let fpsBuf = [], lastTime = performance.now();
+
+function updateHUD(dt) {
+  fpsBuf.push(1 / dt);
+  if (fpsBuf.length > 20) fpsBuf.shift();
+  const fps = Math.round(fpsBuf.reduce((a, b) => a + b, 0) / fpsBuf.length);
+  document.getElementById('i-fps').textContent = fps;
+  document.getElementById('i-xyz').textContent = `${pPos.x.toFixed(1)} / ${(pPos.y - PLAYER_EYE_H).toFixed(1)} / ${pPos.z.toFixed(1)}`;
+}
+
+window.addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+// ── GAME LOOP ─────────────────────────────────────────────────────
+let gameRunning = false;
+
+function loop() {
+  requestAnimationFrame(loop);
+  const now = performance.now();
+  const dt  = Math.min((now - lastTime) / 1000, 0.05);
+  lastTime = now;
+
+  if (locked && gameRunning) {
+    tickPlayer(dt);
+    liveAnimals.forEach(a => a.update(dt));
+    updateOutline();
+    updateHUD(dt);
+  }
+  renderer.render(scene, camera);
+}
+
+// ── TITLE SCREEN CLOUDS ───────────────────────────────────────────
+(function spawnTitleClouds() {
+  const container = document.getElementById('title-clouds');
+  Object.assign(container.style, { position:'absolute', top:'5%', width:'100%', pointerEvents:'none' });
+  const sizes = [[90,25,12],[140,32,20],[70,18,8],[110,26,15],[80,22,5],[130,30,25],[60,16,35]];
+  sizes.forEach(([w, h, top], i) => {
+    const c = document.createElement('div');
+    Object.assign(c.style, {
+      position:'absolute', background:'#fff', opacity:'.9', borderRadius:'4px',
+      width:w+'px', height:h+'px', top:top+'px',
+      animation:`cloudmove ${22 + i * 6}s linear infinite`,
+      animationDelay:`-${i * 5 + 3}s`,
+    });
+    container.appendChild(c);
+  });
+})();
+
+// ── START GAME ────────────────────────────────────────────────────
+async function startGame() {
+  document.getElementById('title').style.display = 'none';
+  const ld = document.getElementById('loading');
+  ld.style.display = 'flex';
+  const lb = document.getElementById('lbar');
+  const lt = document.getElementById('ltxt');
+
+  lt.textContent = 'Spawning mobs...'; lb.style.width = '40%';
+  await new Promise(r => setTimeout(r, 80));
+
+  // Spawn animals
+  const SPAWNS = [
+    ['cow',  12, -5], ['cow', -15, 10], ['cow',  8, 16],
+    ['pig',  -6,  7], ['pig',  18, -3], ['pig', -10,-14],
+    ['sheep', 5,-12], ['sheep',-18,  6], ['sheep', 14, 14],
+    ['chicken', 3, 3], ['chicken',-4,-7], ['chicken', 12,-12], ['chicken',-12, 12],
+    ['cow',  0,-18], ['pig', 16,  8], ['sheep',-8,-18],
+  ];
+  SPAWNS.forEach(([type, x, z]) => new Animal(type, x, z));
+
+  lt.textContent = 'Preparing HUD...'; lb.style.width = '80%';
+  await new Promise(r => setTimeout(r, 60));
+
+  lt.textContent = 'Done!'; lb.style.width = '100%';
+  await new Promise(r => setTimeout(r, 200));
+
+  ld.style.display = 'none';
+  document.getElementById('hud').style.display = 'block';
+  buildHotbar(); refreshHotbar();
+
+  viewMode = 1;
+  steveGroup.visible = false;
+  armCanvas.style.display = 'block';
+  document.getElementById('view-label').textContent = '1st Person';
+
+  gameRunning = true;
+  renderer.domElement.requestPointerLock();
+
+  setTimeout(() => toast('Left-click: break  ·  Right-click: place  ·  F: 3rd person'), 600);
+}
+
+// Pause / resume wiring
+document.getElementById('resume-btn').onclick = () => {
+  document.getElementById('pause').style.display = 'none';
+  renderer.domElement.requestPointerLock();
+};
+document.getElementById('title-btn').onclick = () => {
+  document.getElementById('pause').style.display = 'none';
+  document.getElementById('hud').style.display = 'none';
+  armCanvas.style.display = 'none';
+  document.getElementById('title').style.display = 'flex';
+  gameRunning = false;
+  if (document.pointerLockElement) document.exitPointerLock();
+};
+
+// Title buttons
+document.getElementById('btn-play').onclick     = startGame;
+document.getElementById('btn-creative').onclick  = startGame;
+document.getElementById('btn-survival').onclick  = startGame;
+
+// Kick off render loop
+loop();
+</script>
+</body>
+</html>
